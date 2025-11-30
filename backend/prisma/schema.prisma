@@ -1,0 +1,140 @@
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "mysql"
+  url      = env("DATABASE_URL")
+}
+
+enum WorkspaceType {
+  PERSONAL
+  ORGANIZATION
+}
+
+enum WorkspaceMembershipRole {
+  ADMIN
+  COACH
+  ATHLETE
+  GUEST
+}
+
+enum TrainingRegistrationStatus {
+  REGISTERED
+  CANCELLED
+  WAITING_LIST
+}
+
+model User {
+  id             Int       @id @default(autoincrement())
+  email          String    @unique
+  passwordHash   String
+  firstName      String
+  lastName       String
+  createdAt      DateTime  @default(now())
+  updatedAt      DateTime  @updatedAt
+  memberships    WorkspaceMembership[]
+  groups         GroupMembership[]
+  createdTrainings ScheduledTraining[] @relation("CreatedTrainings")
+  sessions       Session[]
+  ownedWorkspaces Workspace[] @relation("WorkspaceOwner")
+}
+
+model Workspace {
+  id            Int        @id @default(autoincrement())
+  name          String
+  type          WorkspaceType
+  ownerUserId   Int
+  owner         User       @relation("WorkspaceOwner", fields: [ownerUserId], references: [id])
+  createdAt     DateTime   @default(now())
+  updatedAt     DateTime   @updatedAt
+  memberships   WorkspaceMembership[]
+  groups        Group[]
+  trainings     ScheduledTraining[]
+}
+
+model WorkspaceMembership {
+  id          Int                     @id @default(autoincrement())
+  workspaceId Int
+  userId      Int
+  role        WorkspaceMembershipRole
+  createdAt   DateTime                @default(now())
+  workspace   Workspace               @relation(fields: [workspaceId], references: [id], onDelete: Cascade)
+  user        User                    @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@unique([workspaceId, userId])
+}
+
+model Group {
+  id          Int        @id @default(autoincrement())
+  workspaceId Int
+  name        String
+  description String?
+  createdAt   DateTime   @default(now())
+  updatedAt   DateTime   @updatedAt
+  workspace   Workspace  @relation(fields: [workspaceId], references: [id], onDelete: Cascade)
+  memberships GroupMembership[]
+  visibleTrainings ScheduledTrainingVisibleGroup[]
+
+  @@unique([workspaceId, name])
+}
+
+model GroupMembership {
+  id        Int      @id @default(autoincrement())
+  groupId   Int
+  userId    Int
+  createdAt DateTime @default(now())
+  group     Group    @relation(fields: [groupId], references: [id], onDelete: Cascade)
+  user      User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@unique([groupId, userId])
+}
+
+model ScheduledTraining {
+  id               Int       @id @default(autoincrement())
+  workspaceId      Int
+  title            String
+  description      String
+  location         String?
+  startDatetime    DateTime
+  endDatetime      DateTime
+  createdByUserId  Int
+  createdAt        DateTime  @default(now())
+  updatedAt        DateTime  @updatedAt
+  workspace        Workspace @relation(fields: [workspaceId], references: [id], onDelete: Cascade)
+  creator          User      @relation("CreatedTrainings", fields: [createdByUserId], references: [id], onDelete: Cascade)
+  visibleGroups    ScheduledTrainingVisibleGroup[]
+  registrations    TrainingRegistration[]
+}
+
+model ScheduledTrainingVisibleGroup {
+  id                  Int               @id @default(autoincrement())
+  scheduledTrainingId Int
+  groupId             Int
+  training            ScheduledTraining @relation(fields: [scheduledTrainingId], references: [id], onDelete: Cascade)
+  group               Group             @relation(fields: [groupId], references: [id], onDelete: Cascade)
+
+  @@unique([scheduledTrainingId, groupId])
+}
+
+model TrainingRegistration {
+  id                  Int                         @id @default(autoincrement())
+  scheduledTrainingId Int
+  userId              Int
+  status              TrainingRegistrationStatus  @default(REGISTERED)
+  createdAt           DateTime                    @default(now())
+  updatedAt           DateTime                    @updatedAt
+  training            ScheduledTraining           @relation(fields: [scheduledTrainingId], references: [id], onDelete: Cascade)
+  user                User                        @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@unique([scheduledTrainingId, userId])
+}
+
+model Session {
+  id        Int      @id @default(autoincrement())
+  token     String   @unique
+  userId    Int
+  expiresAt DateTime
+  createdAt DateTime @default(now())
+  user      User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+}

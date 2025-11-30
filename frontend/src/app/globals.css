@@ -1,0 +1,25 @@
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
+
+:root {
+  --bg: #0b152b;
+  --card: #111d38;
+  --accent: #55d6ff;
+  --accent-2: #8ef1c7;
+  --text: #f5f7fb;
+}
+
+body {
+  color: var(--text);
+  background: radial-gradient(circle at 20% 20%, rgba(85, 214, 255, 0.12), transparent 25%),
+    radial-gradient(circle at 80% 0%, rgba(142, 241, 199, 0.12), transparent 25%),
+    var(--bg);
+  min-height: 100vh;
+}
+
+.glass {
+  background: rgba(17, 29, 56, 0.8);
+  backdrop-filter: blur(12px);
+  border: 1px solid rgba(255, 255, 255, 0.06);
+}

@@ -1,0 +1,19 @@
+import type { Metadata } from "next";
+import "./globals.css";
+
+export const metadata: Metadata = {
+  title: "SportPlanner",
+  description: "V0 planning des entraînements kayak"
+};
+
+export default function RootLayout({
+  children
+}: {
+  children: React.ReactNode;
+}) {
+  return (
+    <html lang="fr">
+      <body className="min-h-screen antialiased">{children}</body>
+    </html>
+  );
+}
